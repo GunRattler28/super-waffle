@@ -10,13 +10,13 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D rigidBody;
     private BoxCollider2D collisionBox;
     private SpriteRenderer spriteRenderer;
+    private PhysicsSystem physicsController;
     private float move;
 
     // Jump
 
     public InputAction jumpAction;
     public LayerMask ground;
-    public float groundCheckRadius = 0.2f;
     public float jumpForce = 7.5f;
     public float jumpDecay = 0.5f;
     private bool grounded;
@@ -60,6 +60,7 @@ public class PlayerController : MonoBehaviour
         rigidBody = GetComponent<Rigidbody2D>();
         collisionBox = GetComponent<BoxCollider2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
+        physicsController = GetComponent<PhysicsSystem>();
         currentHealth = maxHealth;
     }
 
@@ -69,13 +70,7 @@ public class PlayerController : MonoBehaviour
 
         // Finding whether player is on ground
 
-        Vector2 feetPosition = new Vector2(transform.position.x, transform.position.y - (collisionBox.size.y / 2));
-
-        if (Physics2D.OverlapCircle(feetPosition, groundCheckRadius, ground)) {
-            grounded = true;
-        } else {
-            grounded = false;
-        }
+        grounded = physicsController.grounded;
 
         // Save that player wants to jump until fixed update
 
@@ -131,7 +126,9 @@ public class PlayerController : MonoBehaviour
 
         xMovement = Mathf.Clamp(xMovement, -moveSpeed, moveSpeed);
         
-        float yMovement = rigidBody.linearVelocity.y;  // `rigidBody.linearVelocity.y` means if no jump, gravity continues as normal
+        // Jump logic
+
+        float yMovement = 0f;
 
         if (jumpRequested && grounded) {
             yMovement = jumpForce;
@@ -147,7 +144,7 @@ public class PlayerController : MonoBehaviour
         
         jumpRequested = false;
 
-        rigidBody.linearVelocity = new Vector2(xMovement, yMovement);
+        physicsController.MoveObject(new Vector2(xMovement * Time.deltaTime, yMovement * Time.deltaTime));
     }
 
     // Function to change health. Amount to change health by given. 'void' specifies nothing will be returned. 'public' lets other scripts call the function
@@ -183,11 +180,9 @@ public class PlayerController : MonoBehaviour
                 yKb = -yRebound;
             }
 
-            rigidBody.linearVelocity = new Vector2(xKb, yKb);
+            physicsController.MoveObject(new Vector2(xKb, yKb));
             kbActive = true;
             kbCooldown = kbTime;
         }
     }
 }
-
-// scale the kb down over time
