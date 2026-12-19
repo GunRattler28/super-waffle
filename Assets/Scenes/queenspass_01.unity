@@ -207,7 +207,9 @@ MonoBehaviour:
   gravityStrength: 0
   groundedGravity: 0
   groundCheckHeight: 0.1
-  grounded: 0
+  collisionLayers:
+    serializedVersion: 2
+    m_Bits: 8
 --- !u!1 &930883993
 GameObject:
   m_ObjectHideFlags: 0

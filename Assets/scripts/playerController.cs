@@ -7,8 +7,6 @@ public class PlayerController : MonoBehaviour
     
     public InputAction moveAction;
     public float moveSpeed = 5f;
-    private Rigidbody2D rigidBody;
-    private BoxCollider2D collisionBox;
     private SpriteRenderer spriteRenderer;
     private PhysicsSystem physicsController;
     private float move;
@@ -26,9 +24,9 @@ public class PlayerController : MonoBehaviour
 
     // Damage Knockback
     
-    public float xRebound = 4f;
+    public float xRebound = 2f;
     public float yRebound = 4f;
-    public float kbTime = 0.5f;
+    public float kbTime = 0.1f;
     private float kbCooldown;
     private bool kbActive;
     private float xKb;
@@ -57,8 +55,6 @@ public class PlayerController : MonoBehaviour
 
     void Start()
     {
-        rigidBody = GetComponent<Rigidbody2D>();
-        collisionBox = GetComponent<BoxCollider2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
         physicsController = GetComponent<PhysicsSystem>();
         currentHealth = maxHealth;
