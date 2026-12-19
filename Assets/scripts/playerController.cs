@@ -17,7 +17,7 @@ public class PlayerController : MonoBehaviour
     public InputAction jumpAction;
     public LayerMask ground;
     public float jumpForce = 7.5f;
-    public float jumpDecay = 0.5f;
+    public float jumpDecay = 0.75f;
     private bool grounded;
     private bool jumpRequested;
     private bool jumpReleased;

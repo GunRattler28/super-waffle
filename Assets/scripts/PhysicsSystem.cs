@@ -66,22 +66,52 @@ public class PhysicsSystem : MonoBehaviour
             moveOffset.y = yForce * Time.fixedDeltaTime;
         }
 
-        // Find length of hypotenuse created by move vector
-
-        float moveMagnitude = Mathf.Sqrt(moveOffset.x * moveOffset.x + moveOffset.y * moveOffset.y);
         Vector2 colliderCastSize = (Vector2)collider.bounds.size - new Vector2(0.01f, 0.01f);
-        RaycastHit2D collisionCheck = Physics2D.BoxCast((Vector2)transform.position, colliderCastSize, 0f, moveOffset, moveMagnitude, collisionLayers);
-        Vector2 movement = moveOffset;
+        // Update current position so that y calculations are from new x position        
+        Vector2 currentPosition = transform.position;
 
-        // Slight gap between where collision occured so that object doesn't get stuck on next movement
+        // X component of movement
 
-        if (collisionCheck) {
-            // Snap to walls and ground
+        if (moveOffset.x != 0)
+        {
+            Vector2 xDirection = Vector2.left;
+            if (moveOffset.x > 0)
+            {
+                xDirection = Vector2.right;
+            }
+            RaycastHit2D horizontalCollisionCheck = Physics2D.BoxCast(currentPosition, colliderCastSize, 0f, xDirection, Mathf.Abs(moveOffset.x), collisionLayers);
+            float safeX = moveOffset.x;
 
-            float safeDistance = Mathf.Max(0f, collisionCheck.distance - 0.02f);
-            movement = moveOffset.normalized * safeDistance;
+            if (horizontalCollisionCheck) {
+                // Snap to walls
+                float safeDistance = Mathf.Max(0f, horizontalCollisionCheck.distance - 0.02f);
+                safeX = xDirection.x * safeDistance;
+            }
+
+            currentPosition.x += safeX;
+        }
+        
+        // Y component of movement
+
+        if (moveOffset.y != 0)
+        {
+            Vector2 yDirection = Vector2.down;
+            if (moveOffset.y > 0)
+            {
+                yDirection = Vector2.up;
+            }
+            RaycastHit2D verticalCollisionCheck = Physics2D.BoxCast(currentPosition, colliderCastSize, 0f, yDirection, Mathf.Abs(moveOffset.y), collisionLayers);
+            float safeY = moveOffset.y;
+
+            if (verticalCollisionCheck) {
+                // Snap to ground
+                float safeDistance = Mathf.Max(0f, verticalCollisionCheck.distance - 0.02f);
+                safeY = yDirection.y * safeDistance;
+            }
+
+            currentPosition.y += safeY;
         }
 
-        rigidBody.MovePosition((Vector2)transform.position + movement);
+        rigidBody.MovePosition(currentPosition);
     }
 }
