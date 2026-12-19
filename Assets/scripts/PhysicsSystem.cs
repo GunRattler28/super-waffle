@@ -13,8 +13,9 @@ public class PhysicsSystem : MonoBehaviour
     public float gravityStrength = 3f;
     public float groundedGravity = 2f;
     public float groundCheckHeight = 0.1f;
+    public float maxGravity = 10f;
+    public float yForce;
     public bool grounded { get; private set; }
-    private float gravityForce;
     private Vector2 feetPosition;
 
     // Collisions
@@ -43,14 +44,27 @@ public class PhysicsSystem : MonoBehaviour
 
         // Keep small gravity when on surface so slopes still work and jumps feel good
 
-        if (grounded) {
-            gravityForce = groundedGravity;
+        if (grounded && yForce <= 0f) {
+            yForce = -groundedGravity;
+        } else
+        {
+            yForce -= gravityStrength * Time.fixedDeltaTime;
+        }
+
+        if (yForce < -maxGravity)
+        {
+            yForce = -maxGravity;
         }
     }
 
     // Function to move object so that scripts call MoveObject instead of MovePosition. Takes into acccount collisions before moving.
 
-    public void MoveObject(Vector2 moveOffset) {
+    public void MoveObject(Vector2 moveOffset, bool Jump) {
+
+        if (!Jump)
+        {
+            moveOffset.y = yForce * Time.fixedDeltaTime;
+        }
 
         // Find length of hypotenuse created by move vector
 
@@ -62,6 +76,8 @@ public class PhysicsSystem : MonoBehaviour
         // Slight gap between where collision occured so that object doesn't get stuck on next movement
 
         if (collisionCheck) {
+            // Snap to walls and ground
+
             float safeDistance = Mathf.Max(0f, collisionCheck.distance - 0.02f);
             movement = moveOffset.normalized * safeDistance;
         }

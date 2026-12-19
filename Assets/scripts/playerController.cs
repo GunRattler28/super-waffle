@@ -1,3 +1,4 @@
+using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -20,6 +21,7 @@ public class PlayerController : MonoBehaviour
     private bool grounded;
     private bool jumpRequested;
     private bool jumpReleased;
+    private bool jumping;
     
 
     // Damage Knockback
@@ -30,6 +32,7 @@ public class PlayerController : MonoBehaviour
     private float kbCooldown;
     private bool kbActive;
     private float xKb;
+    private float yKb;
 
     // Health
 
@@ -110,12 +113,17 @@ public class PlayerController : MonoBehaviour
     void FixedUpdate()
     {
         
+        // Variable to track end y offset NOT actually changing ySpeed
+
+        float yMovement = 0;
         float xMovement = move * moveSpeed;
 
         // Combines user input and knockback to control the player
 
         if (kbActive) {
-            xMovement = xKb + xMovement;
+            xMovement += xKb;
+            yMovement += yKb;
+            yKb -= physicsController.gravityStrength * Time.fixedDeltaTime;
         }
 
         // Caps horizontal speed so that knockback + user input don't make the player move too fast
@@ -124,23 +132,36 @@ public class PlayerController : MonoBehaviour
         
         // Jump logic
 
-        float yMovement = 0f;
-
         if (jumpRequested && grounded) {
-            yMovement = jumpForce;
+            physicsController.yForce = jumpForce;
+            jumping = true;
             grounded = false;
         }
 
         // Slows ascent when player lets go of jump key. Allows variable jump height
 
-        if (jumpReleased && yMovement > 0) {
-            yMovement *= jumpDecay;
+        if (jumping)
+        {
+            if (jumpReleased && physicsController.yForce > 0) {
+                physicsController.yForce *= jumpDecay;
+                jumping = false;
+            }
+
+            if (physicsController.yForce <= 0f)
+            {
+                jumping = false;
+            }
+
+            yMovement += physicsController.yForce;
+        }
+
+        if (jumpReleased)
+        {
             jumpReleased = false;
         }
-        
-        jumpRequested = false;
 
-        physicsController.MoveObject(new Vector2(xMovement * Time.deltaTime, yMovement * Time.deltaTime));
+        physicsController.MoveObject(new Vector2(xMovement * Time.fixedDeltaTime, yMovement * Time.fixedDeltaTime), jumping || kbActive);
+        jumpRequested = false;
     }
 
     // Function to change health. Amount to change health by given. 'void' specifies nothing will be returned. 'public' lets other scripts call the function
@@ -164,7 +185,7 @@ public class PlayerController : MonoBehaviour
             // Knockback logic
 
             xKb = xRebound;
-            float yKb = yRebound;
+            yKb = yRebound;
 
             // Bases kb direction on damage position so that kb is always away from the hazard
 
@@ -176,7 +197,7 @@ public class PlayerController : MonoBehaviour
                 yKb = -yRebound;
             }
 
-            physicsController.MoveObject(new Vector2(xKb, yKb));
+            physicsController.MoveObject(new Vector2(xKb, yKb) * Time.fixedDeltaTime, true);
             kbActive = true;
             kbCooldown = kbTime;
         }
