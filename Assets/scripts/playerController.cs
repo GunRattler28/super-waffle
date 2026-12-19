@@ -1,4 +1,3 @@
-using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,11 +17,12 @@ public class PlayerController : MonoBehaviour
     public LayerMask ground;
     public float jumpForce = 7.5f;
     public float jumpDecay = 0.75f;
+    public float jumpBufferTime = 0.1f;
+    private float jumpTimeRemaining;
     private bool grounded;
     private bool jumpRequested;
     private bool jumpReleased;
     private bool jumping;
-    
 
     // Damage Knockback
     
@@ -73,8 +73,9 @@ public class PlayerController : MonoBehaviour
 
         // Save that player wants to jump until fixed update
 
-        if (jumpAction.IsPressed()) {
+        if (jumpAction.WasPressedThisFrame()) {
             jumpRequested = true;
+            jumpTimeRemaining = jumpBufferTime;
         }
 
         // Save that player let go of jump until fixed update
@@ -108,6 +109,15 @@ public class PlayerController : MonoBehaviour
                 kbActive = false;
             }
         }
+
+        // Time jump buffer
+
+        if (jumpRequested) {
+            jumpTimeRemaining -= Time.deltaTime;
+            if (jumpTimeRemaining <= 0){
+                jumpRequested = false;
+            }
+        }
     }
 
     void FixedUpdate()
@@ -135,6 +145,8 @@ public class PlayerController : MonoBehaviour
         if (jumpRequested && grounded) {
             physicsController.yForce = jumpForce;
             jumping = true;
+            jumpRequested = false;
+            jumpTimeRemaining = 0f;
             grounded = false;
         }
 
@@ -144,7 +156,7 @@ public class PlayerController : MonoBehaviour
         {
             if (jumpReleased && physicsController.yForce > 0) {
                 physicsController.yForce *= jumpDecay;
-                jumping = false;
+                jumpReleased = false;
             }
 
             if (physicsController.yForce <= 0f)
@@ -161,7 +173,6 @@ public class PlayerController : MonoBehaviour
         }
 
         physicsController.MoveObject(new Vector2(xMovement * Time.fixedDeltaTime, yMovement * Time.fixedDeltaTime), jumping || kbActive);
-        jumpRequested = false;
     }
 
     // Function to change health. Amount to change health by given. 'void' specifies nothing will be returned. 'public' lets other scripts call the function
